@@ -6,8 +6,8 @@
 
 # Go build & test artifacts
 /bin/
-raftd
-raftctl
+/raftd
+/raftctl
 *.exe
 *.test
 *.prof

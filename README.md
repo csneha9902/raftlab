@@ -88,6 +88,7 @@ Command: `caffeinate -i python3 scripts/bench.py` (commit `a229bb6`, Apple M2, 8
 | 3 | Concurrent calls on a shared `Clerk` could submit `SeqNum=2` before `SeqNum=1`, triggering `ErrStaleSeq` retries | `seqNum` incremented atomically without per-session request serialization | Added `reqMu` serialization in [pkg/client/clerk.go](pkg/client/clerk.go) |
 | 4 | `golangci-lint` (`errcheck`) failed on `defer d.Close()` in `syncDir` | Directory close error ignored after `d.Sync()` | Explicit `defer func() { _ = d.Close() }()` across `pkg/storage/sync_*.go` |
 | 5 | Initial `bench.py` recovery timer polled the cluster-wide `get` endpoint and read the healthy leader instead of the restarted follower | No per-node inspection RPC existed over TCP | Added `KVRPC.Status` + `raftctl -op status` so `bench.py` waits for the restarted node's `last_applied >= target_commit` |
+| 6 | Clean-clone verification failed with `cmd/raftd: directory not found` | Unanchored `raftd` and `raftctl` entries in `.gitignore` matched and excluded `cmd/raftd/` and `cmd/raftctl/` | Anchored binary ignores to `/raftd` and `/raftctl` in `.gitignore` and verified clean `git clone` build + demo |
 
 ---
 
