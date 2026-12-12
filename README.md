@@ -40,7 +40,7 @@ go test -race -short ./...
 python3 scripts/cluster_demo.py --nodes 3
 ```
 
-*(Demo recording: run `asciinema rec demo.cast -c "python3 scripts/cluster_demo.py --nodes 3"` to capture a 3–5 minute live failover walkthrough.)*
+*(Demo recording: [demo.cast](demo.cast) — play locally with `asciinema play demo.cast` or re-record with `asciinema rec -c "python3 scripts/demo_session.py" demo.cast`.)*
 
 ---
 
