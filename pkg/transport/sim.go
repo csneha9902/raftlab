@@ -93,6 +93,13 @@ func (n *SimNetwork) SetNodeUp(nodeID string, isUp bool) {
 	}
 }
 
+// IsNodeUp reports whether nodeID is currently marked running on the simulated network.
+func (n *SimNetwork) IsNodeUp(nodeID string) bool {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return !n.closed && n.up[nodeID]
+}
+
 // Disconnect blocks directed traffic from src to dst.
 func (n *SimNetwork) Disconnect(src, dst string) {
 	n.mu.Lock()
