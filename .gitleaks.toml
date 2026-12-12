@@ -1,0 +1,4 @@
+title = "raftlab gitleaks configuration"
+
+[extend]
+useDefault = true

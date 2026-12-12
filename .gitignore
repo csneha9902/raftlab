@@ -1,0 +1,27 @@
+# macOS Finder / AppleDouble artifacts
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# Go build & test artifacts
+/bin/
+raftd
+raftctl
+*.exe
+*.test
+*.prof
+*.out
+coverage.txt
+
+# Local cluster state & benchmark scratch
+data/
+/tmp/
+bench-out/
+*.porcupine.html
+
+# Environment & local secrets
+.env
+.env.*
+*.pem
+*.key
