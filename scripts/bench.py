@@ -6,6 +6,8 @@ Loopback 3-node evaluation harness for raftlab:
 - 3-node loopback throughput for ReadIndex vs Log reads (5+ reps)
 """
 
+from __future__ import annotations
+
 import json
 import os
 import platform

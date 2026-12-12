@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """One-command 3-to-5 node real-network RaftKV demo cluster with live failover."""
 
+from __future__ import annotations
+
 import argparse
 import os
 import shutil
