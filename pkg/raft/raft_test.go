@@ -536,3 +536,103 @@ func TestReadIndexRejectsDeposedLeader(t *testing.T) {
 		t.Fatalf("expected isolated leader ReadIndex to fail")
 	}
 }
+
+func TestDiskPersistenceAcrossRaftRestarts(t *testing.T) {
+	net := transport.NewSimNetwork(404)
+	defer func() { _ = net.Close() }()
+
+	ids := []string{"n1", "n2", "n3"}
+	dirs := map[string]string{
+		"n1": t.TempDir(),
+		"n2": t.TempDir(),
+		"n3": t.TempDir(),
+	}
+	nodes := make(map[string]*raft.Node)
+	applyChs := make(map[string]chan raft.ApplyMsg)
+
+	startDiskNode := func(id string) {
+		st, err := storage.NewDiskStorage(dirs[id])
+		if err != nil {
+			t.Fatalf("NewDiskStorage %s: %v", id, err)
+		}
+		var peers []string
+		for _, p := range ids {
+			if p != id {
+				peers = append(peers, p)
+			}
+		}
+		ch := make(chan raft.ApplyMsg, 128)
+		applyChs[id] = ch
+		cfg := raft.Config{
+			ID:                 id,
+			Peers:              peers,
+			ElectionTimeoutMin: 60 * time.Millisecond,
+			ElectionTimeoutMax: 120 * time.Millisecond,
+			HeartbeatInterval:  15 * time.Millisecond,
+			RPCTimeout:         35 * time.Millisecond,
+			Seed:               404 + int64(id[1]),
+			AppendNoOpOnElect:  true,
+		}
+		n, err := raft.NewNode(cfg, st, net.NodeTransport(id), ch)
+		if err != nil {
+			t.Fatalf("NewNode %s: %v", id, err)
+		}
+		nodes[id] = n
+		net.Register(id, n)
+		n.Start()
+	}
+
+	for _, id := range ids {
+		startDiskNode(id)
+	}
+	defer func() {
+		for _, id := range ids {
+			net.SetNodeUp(id, false)
+			if nodes[id] != nil {
+				nodes[id].Stop()
+			}
+		}
+	}()
+
+	var leader string
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		for _, id := range ids {
+			if _, ok := nodes[id].State(); ok {
+				leader = id
+				break
+			}
+		}
+		if leader != "" {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if leader == "" {
+		t.Fatalf("no leader elected")
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	if _, _, err := nodes[leader].Propose(ctx, []byte("disk-entry-1")); err != nil {
+		t.Fatalf("Propose: %v", err)
+	}
+
+	// Crash all nodes and restart from disk only.
+	for _, id := range ids {
+		net.SetNodeUp(id, false)
+		nodes[id].Stop()
+		nodes[id] = nil
+	}
+	for _, id := range ids {
+		startDiskNode(id)
+	}
+
+	// Verify restarted cluster recovers term and committed entry.
+	for _, id := range ids {
+		insp := nodes[id].Inspect()
+		if insp.CurrentTerm < 1 || len(insp.Log) < 2 {
+			t.Fatalf("node %s failed to recover persisted state: %+v", id, insp)
+		}
+	}
+}

@@ -21,7 +21,7 @@ const (
 )
 
 var (
-	ErrCorruptState = errors.New("storage: corrupted state file")
+	ErrCorruptState   = errors.New("storage: corrupted state file")
 	ErrSimulatedCrash = errors.New("storage: simulated crash point")
 )
 

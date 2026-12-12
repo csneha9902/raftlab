@@ -10,7 +10,17 @@ import (
 	"time"
 )
 
-// KVRPC exposes Server.Execute over Go net/rpc for real-network clusters.
+// NodeStatus summarizes Raft and KV progress for diagnostics and benchmarks.
+type NodeStatus struct {
+	ID          string `json:"id"`
+	Role        string `json:"role"`
+	Term        uint64 `json:"term"`
+	CommitIndex uint64 `json:"commit_index"`
+	LastApplied uint64 `json:"last_applied"`
+	LogLen      int    `json:"log_len"`
+}
+
+// KVRPC exposes Server.Execute and Server.Status over Go net/rpc for real-network clusters.
 type KVRPC struct {
 	server *Server
 }
@@ -19,6 +29,19 @@ func (k *KVRPC) Execute(cmd Command, reply *Reply) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 	*reply = k.server.Execute(ctx, cmd)
+	return nil
+}
+
+func (k *KVRPC) Status(_ struct{}, status *NodeStatus) error {
+	insp := k.server.raft.Inspect()
+	*status = NodeStatus{
+		ID:          insp.ID,
+		Role:        insp.Role.String(),
+		Term:        insp.CurrentTerm,
+		CommitIndex: insp.CommitIndex,
+		LastApplied: insp.LastApplied,
+		LogLen:      len(insp.Log),
+	}
 	return nil
 }
 

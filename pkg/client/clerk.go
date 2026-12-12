@@ -222,6 +222,27 @@ func (e *NetEndpoint) drop(nodeID string, target *rpc.Client) {
 	}
 }
 
+// Status queries a node's Raft inspection metadata over TCP net/rpc.
+func (e *NetEndpoint) Status(ctx context.Context, nodeID string) (kv.NodeStatus, error) {
+	c, err := e.getOrDial(ctx, nodeID)
+	if err != nil {
+		return kv.NodeStatus{}, err
+	}
+	var st kv.NodeStatus
+	call := c.Go("KVRPC.Status", struct{}{}, &st, make(chan *rpc.Call, 1))
+	select {
+	case <-ctx.Done():
+		e.drop(nodeID, c)
+		return kv.NodeStatus{}, ctx.Err()
+	case done := <-call.Done:
+		if done.Error != nil {
+			e.drop(nodeID, c)
+			return kv.NodeStatus{}, done.Error
+		}
+		return st, nil
+	}
+}
+
 // Close shuts down all cached client connections.
 func (e *NetEndpoint) Close() error {
 	e.mu.Lock()
