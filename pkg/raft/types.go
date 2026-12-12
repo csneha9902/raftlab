@@ -110,3 +110,23 @@ type Storage interface {
 	Save(state PersistedState) error
 	Load() (PersistedState, error)
 }
+
+// ApplyMsg is emitted in strict log order by Raft's single apply loop.
+type ApplyMsg struct {
+	Index   uint64
+	Term    uint64
+	Command []byte
+	IsNoOp  bool
+}
+
+// NodeInspection exposes a read-only snapshot of node state for invariant checkers.
+type NodeInspection struct {
+	ID          string
+	Role        Role
+	CurrentTerm uint64
+	VotedFor    string
+	CommitIndex uint64
+	LastApplied uint64
+	Log         []LogEntry
+	LeaderID    string
+}
